@@ -1,4 +1,0 @@
-database\connection.go:7:5: package UAS_GO/config is not in std (C:\Users\Fikz\go\pkg\mod\golang.org\toolchain@v0.0.1-go1.25.0.windows-amd64\src\UAS_GO\config)
-database\migrate.go:4:2: package UAS_GO/helper is not in std (C:\Users\Fikz\go\pkg\mod\golang.org\toolchain@v0.0.1-go1.25.0.windows-amd64\src\UAS_GO\helper)
-database\connection.go:9:5: no required module provides package github.com/lib/pq; to add it:
-	go get github.com/lib/pq
