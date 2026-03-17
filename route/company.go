@@ -12,6 +12,7 @@ func RegisterCompanyRoutes(api fiber.Router) {
 
 	company.Get("/", service.GetAllCompanies)
 	company.Post("/", service.CreateCompany)
+	company.Post("/activate-trial", service.ActivateTrial)
 	company.Get("/:id", service.GetCompanyByID)
 	company.Put("/:id", service.UpdateCompany)
 	company.Delete("/:id", service.DeleteCompany)

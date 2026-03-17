@@ -22,6 +22,7 @@ func MigrateTesting(DB *sql.DB) {
 	DB.Exec("DELETE FROM permissions")
 	DB.Exec("DELETE FROM users")
 	DB.Exec("DELETE FROM roles")
+	DB.Exec("DELETE FROM plans")
 
 	fmt.Println("Menghapus semua data lama selesai.")
 
@@ -43,6 +44,20 @@ func MigrateTesting(DB *sql.DB) {
 	}
 
 	fmt.Println("====== Insert roles berhasil ======.")
+
+	// 2b. Insert default plans
+	_, err = DB.Exec(`
+		INSERT INTO plans (id_plan, name, description, price, max_user, storage_limit_mb, feature_modules, feature_reports, feature_api, feature_priority_support, feature_custom_integration, feature_account_manager, is_active)
+		VALUES 
+		(1, 'Free', 'Free plan for testing', 0, 3, 50, 2, 0, 0, 0, 0, 0, 1),
+		(2, 'Starter', 'Small business plan', 9.99, 5, 200, 5, 1, 0, 0, 0, 0, 1),
+		(3, 'Business', 'Growing business plan', 29.99, 20, 1000, 10, 1, 1, 0, 1, 0, 1),
+		(4, 'Enterprise', 'Large scale business', 99.99, 100, 10000, 999, 1, 1, 1, 1, 1, 1)
+	`)
+	if err != nil {
+		log.Fatalf("====== Gagal insert plans: %v\n ======", err)
+	}
+	fmt.Println("====== Insert plans berhasil ======")
 
 	// 3. Daftar permissions sesuai SQL yang diberikan (nama/resource/action/description)
 	permList := []struct {

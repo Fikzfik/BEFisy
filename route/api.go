@@ -18,5 +18,6 @@ func RegisterRoutes(app *fiber.App, _ *sql.DB) {
 	RegisterUserRoutes(api)
 	RegisterInventoryRoutes(api)
 	RegisterSettingRoutes(api)
+	RegisterPlanRoutes(api)
 	RegisterLogRoutes(api)
 }

@@ -40,6 +40,15 @@ func Login(c *fiber.Ctx) error {
 		return helper.InternalError(c, err.Error())
 	}
 
+	// Fetch company plan info
+	if user.IDCompany != nil {
+		if comp, err := repository.GetCompanyByID(c.Context(), *user.IDCompany); err == nil {
+			user.IDPlan = comp.IDPlan
+			user.PlanName = comp.PlanName
+			user.SubscriptionEnd = comp.SubscriptionEnd
+		}
+	}
+
 	return c.JSON(fiber.Map{
 		"message": "Login successful",
 		"token":   token,
@@ -134,6 +143,15 @@ OTPVerified:
 	token, err := helper.GenerateToken(user.IDUser, user.IDCompany, user.IDRole)
 	if err != nil {
 		return helper.InternalError(c, err.Error())
+	}
+
+	// Fetch company plan info
+	if user.IDCompany != nil {
+		if comp, err := repository.GetCompanyByID(c.Context(), *user.IDCompany); err == nil {
+			user.IDPlan = comp.IDPlan
+			user.PlanName = comp.PlanName
+			user.SubscriptionEnd = comp.SubscriptionEnd
+		}
 	}
 
 	return c.JSON(fiber.Map{
