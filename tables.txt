@@ -1,0 +1,15 @@
+Tables_in_fisy
+activity_logs
+categories
+companies
+company_modules
+files
+inventory_items
+login_logs
+modules
+plans
+role_permissions
+roles
+subscription_transactions
+suppliers
+users
