@@ -4,7 +4,6 @@ import (
 	"fisybe/app/models"
 	"fisybe/app/repository"
 	"fisybe/helper"
-	"time"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -76,18 +75,13 @@ func Register(c *fiber.Ctx) error {
 		return helper.InternalError(c, err.Error())
 	}
 
-	otp := helper.GenerateOTP()
-	expiresAt := time.Now().Add(10 * time.Minute)
-
 	user := models.User{
 		Name:          req.Name,
 		Email:         req.Email,
 		Password:      hashedPassword,
 		Phone:         req.Phone,
-		Status:        "pending",
+		Status:        "active",
 		IDRole:        2,
-		OTPCode:       otp,
-		OTPExpiresAt:  &expiresAt,
 	}
 
 	if err := repository.CreateUser(c.Context(), &user); err != nil {
@@ -95,10 +89,8 @@ func Register(c *fiber.Ctx) error {
 	}
 
 	// Log OTP for development
-	helper.LogOTP(user.Email, otp)
-
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
-		"message": "Registration successful. Please verify OTP.",
+		"message": "Registration successful",
 		"data":    user,
 	})
 }
@@ -118,24 +110,7 @@ func VerifyOTP(c *fiber.Ctx) error {
 		return helper.Unauthorized(c, "invalid email or otp")
 	}
 
-	// Validate OTP
-	// Master OTP for development
-	if req.OTP == "000000" {
-		goto OTPVerified
-	}
-
-	if user.OTPCode == "" || user.OTPCode != req.OTP {
-		return helper.Unauthorized(c, "invalid OTP")
-	}
-
-	if user.OTPExpiresAt != nil && time.Now().After(*user.OTPExpiresAt) {
-		return helper.Unauthorized(c, "OTP expired")
-	}
-
-OTPVerified:
-
 	user.Status = "active"
-	user.OTPCode = "" // Clear OTP after success
 	if err := repository.UpdateUser(c.Context(), user); err != nil {
 		return helper.InternalError(c, err.Error())
 	}
@@ -167,6 +142,15 @@ func Profile(c *fiber.Ctx) error {
 	user, err := repository.GetUserByID(c.Context(), userID)
 	if err != nil {
 		return helper.NotFound(c, "User not found")
+	}
+
+	// Fetch company plan info
+	if user.IDCompany != nil {
+		if comp, err := repository.GetCompanyByID(c.Context(), *user.IDCompany); err == nil {
+			user.IDPlan = comp.IDPlan
+			user.PlanName = comp.PlanName
+			user.SubscriptionEnd = comp.SubscriptionEnd
+		}
 	}
 
 	return c.JSON(fiber.Map{

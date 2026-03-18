@@ -68,7 +68,27 @@ func ActivateTrial(c *fiber.Ctx) error {
 	}
 
 	if idCompany == 0 {
-		return helper.BadRequest(c, "Company ID not found in token")
+		// Fallback: check if the user has a company_id in their record
+		userID := uint(0)
+		if uIDVal := c.Locals("user_id"); uIDVal != nil {
+			switch v := uIDVal.(type) {
+			case uint:
+				userID = v
+			case float64:
+				userID = uint(v)
+			}
+		}
+
+		if userID != 0 {
+			user, _ := repository.GetUserByID(c.Context(), userID)
+			if user != nil && user.IDCompany != nil {
+				idCompany = *user.IDCompany
+			}
+		}
+	}
+
+	if idCompany == 0 {
+		return helper.BadRequest(c, "Company ID not found in token or user record")
 	}
 
 	company, err := repository.GetCompanyByID(c.Context(), idCompany)
@@ -85,6 +105,7 @@ func ActivateTrial(c *fiber.Ctx) error {
 	company.SubscriptionEnd = &trialEnds
 	idStarter := uint(2) // Move to Starter for trial
 	company.IDPlan = &idStarter
+	company.PlanName = "Starter" // Populate plan name
 
 	if err := repository.UpdateCompany(c.Context(), company); err != nil {
 		return helper.InternalError(c, err.Error())
@@ -124,6 +145,75 @@ func UpdateCompany(c *fiber.Ctx) error {
 		return helper.InternalError(c, err.Error())
 	}
 	return c.JSON(fiber.Map{"data": m})
+}
+
+func UpdateSubscription(c *fiber.Ctx) error {
+	var req struct {
+		IDPlan uint `json:"id_plan"`
+	}
+	if err := c.BodyParser(&req); err != nil {
+		return helper.BadRequest(c, err.Error())
+	}
+
+	idCompany := uint(0)
+	if compIDVal := c.Locals("company_id"); compIDVal != nil {
+		switch v := compIDVal.(type) {
+		case uint:
+			idCompany = v
+		case float64:
+			idCompany = uint(v)
+		}
+	}
+
+	if idCompany == 0 {
+		// Fallback to user record
+		uIDVal := c.Locals("user_id")
+		userID := uint(0)
+		if uIDVal != nil {
+			switch v := uIDVal.(type) {
+			case uint:
+				userID = v
+			case float64:
+				userID = uint(v)
+			}
+		}
+
+		if userID != 0 {
+			user, _ := repository.GetUserByID(c.Context(), userID)
+			if user != nil && user.IDCompany != nil {
+				idCompany = *user.IDCompany
+			}
+		}
+	}
+
+	if idCompany == 0 {
+		return helper.BadRequest(c, "Company ID not found")
+	}
+
+	company, err := repository.GetCompanyByID(c.Context(), idCompany)
+	if err != nil {
+		return helper.NotFound(c, "Company not found")
+	}
+
+	plan, err := repository.GetPlanByID(c.Context(), req.IDPlan)
+	if err != nil {
+		return helper.NotFound(c, "Plan not found")
+	}
+
+	company.IDPlan = &req.IDPlan
+	company.PlanName = plan.Name
+	// Set 30 days from now
+	end := time.Now().AddDate(0, 0, 30)
+	company.SubscriptionEnd = &end
+
+	if err := repository.UpdateCompany(c.Context(), company); err != nil {
+		return helper.InternalError(c, err.Error())
+	}
+
+	return c.JSON(fiber.Map{
+		"message": "Subscription updated successfully",
+		"data":    company,
+	})
 }
 
 func DeleteCompany(c *fiber.Ctx) error {

@@ -1,0 +1,80 @@
+package main
+
+import (
+	"database/sql"
+	"fmt"
+	"log"
+
+	_ "github.com/go-sql-driver/mysql"
+)
+
+func main() {
+	// Koneksi ke database
+	dsn := "root:@tcp(localhost:3306)/fisy?parseTime=true"
+	db, err := sql.Open("mysql", dsn)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+
+	fmt.Println("Memulai update schema database...")
+
+	// List kolom yang harus ditambahkan ke tabel users
+	// Menggunakan switch-case atau if manual karena MariaDB < 10.2.2 tidak mendukung IF NOT EXISTS pada ADD COLUMN
+	userCols := []struct {
+		Name string
+		SQL  string
+	}{
+		{"avatar_url", "ALTER TABLE users ADD COLUMN avatar_url VARCHAR(255) AFTER phone"},
+		{"otp_code", "ALTER TABLE users ADD COLUMN otp_code VARCHAR(10) AFTER avatar_url"},
+		{"otp_expires_at", "ALTER TABLE users ADD COLUMN otp_expires_at DATETIME AFTER otp_code"},
+		{"last_login", "ALTER TABLE users ADD COLUMN last_login DATETIME AFTER otp_expires_at"},
+		{"status_fix", "ALTER TABLE users MODIFY COLUMN status ENUM('active','inactive','pending') DEFAULT 'pending'"},
+	}
+
+	for _, col := range userCols {
+		// Cek apakah kolom sudah ada
+		var exists int
+		checkQuery := fmt.Sprintf("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'fisy' AND table_name = 'users' AND column_name = '%s'", col.Name)
+		db.QueryRow(checkQuery).Scan(&exists)
+
+		if exists == 0 {
+			fmt.Printf("Menambahkan kolom: %s\n", col.Name)
+			_, err := db.Exec(col.SQL)
+			if err != nil {
+				fmt.Printf("Gagal menambahkan %s: %v\n", col.Name, err)
+			}
+		} else {
+			fmt.Printf("Kolom %s sudah ada.\n", col.Name)
+		}
+	}
+
+	// List kolom untuk tabel companies
+	compCols := []struct {
+		Name string
+		SQL  string
+	}{
+		{"id_plan", "ALTER TABLE companies ADD COLUMN id_plan INT AFTER id_company"},
+		{"plan_name", "ALTER TABLE companies ADD COLUMN plan_name VARCHAR(100) AFTER id_plan"},
+		{"subscription_end", "ALTER TABLE companies ADD COLUMN subscription_end DATETIME AFTER storage_limit_mb"},
+	}
+
+	for _, col := range compCols {
+		var exists int
+		checkQuery := fmt.Sprintf("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'fisy' AND table_name = 'companies' AND column_name = '%s'", col.Name)
+		db.QueryRow(checkQuery).Scan(&exists)
+
+		if exists == 0 {
+			fmt.Printf("Menambahkan kolom: %s ke tabel companies\n", col.Name)
+			_, err := db.Exec(col.SQL)
+			if err != nil {
+				fmt.Printf("Gagal menambahkan %s: %v\n", col.Name, err)
+			}
+		} else {
+			fmt.Printf("Kolom %s sudah ada di tabel companies.\n", col.Name)
+		}
+	}
+
+	fmt.Println("---")
+	fmt.Println("Selesai! Sekarang silakan coba registrasi lagi.")
+}
