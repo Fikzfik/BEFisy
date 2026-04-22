@@ -8,12 +8,10 @@ import (
 )
 
 func RegisterUserRoutes(api fiber.Router) {
-	// Public routes
-	api.Post("/users", service.CreateUser)
-
 	// Protected routes (Admin Only)
 	user := api.Group("/users", middleware.AuthRequired(), middleware.AdminOnly())
 
+	user.Post("/", service.CreateUser)
 	user.Get("/", service.GetAllUsers)
 	user.Get("/:id", service.GetUserByID)
 	user.Put("/:id", service.UpdateUser)

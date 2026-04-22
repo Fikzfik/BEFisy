@@ -44,7 +44,7 @@ func CreateCompany(c *fiber.Ctx) error {
 		if err == nil {
 			idComp := m.IDCompany
 			user.IDCompany = &idComp
-			user.IDRole = 1 // Admin
+			user.IDRole = 2 // Admin
 			repository.UpdateUser(c.Context(), user)
 		}
 	}

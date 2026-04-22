@@ -96,10 +96,11 @@ CREATE TABLE roles (
     description TEXT
 );
 
--- Seed Roles (ID 1 = Admin, ID 2 = Member/User)
+-- Seed Roles (ID 1 = Super Admin, ID 2 = Admin, ID 3 = User)
 INSERT INTO roles (name, description) VALUES 
-('Admin', 'Administrator with full access'),
-('Member', 'Default user access');
+('Super Admin', 'System Owner'),
+('Admin', 'Company Administrator'),
+('User', 'Regular Employee');
 
 -- =========================================
 -- ROLE PERMISSIONS
@@ -201,6 +202,30 @@ CREATE TABLE inventory_items (
     FOREIGN KEY (category_id) REFERENCES categories(id_category) ON DELETE SET NULL,
     FOREIGN KEY (supplier_id) REFERENCES suppliers(id_supplier) ON DELETE SET NULL
 );
+
+-- =========================================
+-- BORROW REQUESTS
+-- =========================================
+CREATE TABLE borrow_requests (
+    id_borrow INT AUTO_INCREMENT PRIMARY KEY,
+    company_id INT NOT NULL,
+    user_id INT NOT NULL,
+    inventory_id INT NOT NULL,
+    quantity INT DEFAULT 1,
+    status ENUM('pending', 'approved', 'rejected', 'returned') DEFAULT 'pending',
+    request_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    action_date TIMESTAMP NULL,
+    action_by INT NULL,
+    return_date TIMESTAMP NULL,
+    notes TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (company_id) REFERENCES companies(id_company) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id_user) ON DELETE CASCADE,
+    FOREIGN KEY (inventory_id) REFERENCES inventory_items(id_inventory) ON DELETE CASCADE,
+    FOREIGN KEY (action_by) REFERENCES users(id_user) ON DELETE SET NULL
+);
+
 
 -- =========================================
 -- FILE STORAGE

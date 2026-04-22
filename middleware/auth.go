@@ -41,12 +41,13 @@ func AuthRequired() fiber.Handler {
 	}
 }
 
-// AdminOnly example role check
+// AdminOnly allows access for Super Admin (1) and Admin (2)
 func AdminOnly() fiber.Handler {
 	return func(c *fiber.Ctx) error {
-		// Assuming role_id = 1 is superadmin / admin
-		roleID, ok := c.Locals("role_id").(uint)
-		if !ok || roleID != 1 {
+		roleID, _ := c.Locals("role_id").(uint)
+		
+		// 1: Super Admin, 2: Admin
+		if roleID != 1 && roleID != 2 {
 			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
 				"error": "Forbidden, admin access only",
 			})

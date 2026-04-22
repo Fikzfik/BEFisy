@@ -22,6 +22,11 @@ func CreateInventoryItem(c *fiber.Ctx) error {
 		}
 	}
 
+	// Security: Set company and creator from token
+	m.CompanyID = helper.GetCompanyID(c)
+	uid := helper.GetUserID(c)
+	m.CreatedBy = &uid
+
 	if err := repository.CreateInventoryItem(c.Context(), &m); err != nil {
 		return helper.InternalError(c, err.Error())
 	}
@@ -29,7 +34,7 @@ func CreateInventoryItem(c *fiber.Ctx) error {
 }
 
 func GetAllInventoryItems(c *fiber.Ctx) error {
-	companyID := uint(c.QueryInt("company_id"))
+	companyID := helper.GetCompanyID(c)
 	data, err := repository.GetAllInventoryItems(c.Context(), companyID)
 	if err != nil {
 		return helper.InternalError(c, err.Error())
@@ -61,7 +66,17 @@ func UpdateInventoryItem(c *fiber.Ctx) error {
 		}
 	}
 
+	// Security: Ensure the item belongs to the user's company
+	existing, err := repository.GetInventoryItemByID(c.Context(), uint(id))
+	if err != nil {
+		return helper.NotFound(c, "Item not found")
+	}
+	if existing.CompanyID != helper.GetCompanyID(c) {
+		return helper.Forbidden(c, "You do not have access to this item")
+	}
+
 	m.IDInventory = uint(id)
+	m.CompanyID = existing.CompanyID // Lock company_id
 	if err := repository.UpdateInventoryItem(c.Context(), &m); err != nil {
 		return helper.InternalError(c, err.Error())
 	}
@@ -70,6 +85,16 @@ func UpdateInventoryItem(c *fiber.Ctx) error {
 
 func DeleteInventoryItem(c *fiber.Ctx) error {
 	id, _ := c.ParamsInt("id")
+
+	// Security check
+	existing, err := repository.GetInventoryItemByID(c.Context(), uint(id))
+	if err != nil {
+		return helper.NotFound(c, "Item not found")
+	}
+	if existing.CompanyID != helper.GetCompanyID(c) {
+		return helper.Forbidden(c, "You do not have access to this item")
+	}
+
 	if err := repository.DeleteInventoryItem(c.Context(), uint(id)); err != nil {
 		return helper.InternalError(c, err.Error())
 	}

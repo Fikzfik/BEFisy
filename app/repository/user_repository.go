@@ -18,9 +18,11 @@ func CreateUser(ctx context.Context, u *models.User) error {
 	return nil
 }
 
-func GetAllUsers(ctx context.Context) ([]models.User, error) {
-	q := `SELECT id_user, id_company, id_role, name, email, phone, avatar_url, otp_code, otp_expires_at, status, created_at, updated_at, deleted_at FROM users WHERE deleted_at IS NULL`
-	rows, err := database.DB.QueryContext(ctx, q)
+func GetAllUsers(ctx context.Context, companyID uint) ([]models.User, error) {
+	q := `SELECT id_user, id_company, id_role, name, email, phone, avatar_url, otp_code, otp_expires_at, status, created_at, updated_at, deleted_at 
+		  FROM users 
+		  WHERE id_company = ? AND deleted_at IS NULL`
+	rows, err := database.DB.QueryContext(ctx, q, companyID)
 	if err != nil {
 		return nil, err
 	}

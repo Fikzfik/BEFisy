@@ -42,8 +42,9 @@ func Seed(DB *sql.DB) {
 	if countRoles == 0 {
 		_, err := DB.Exec(`
 			INSERT INTO roles (id_role, name, description) VALUES 
-			(1, 'Admin', 'Administrator with full access'),
-			(2, 'Member', 'Default user access')
+			(1, 'Super Admin', 'System Owner'),
+			(2, 'Admin', 'Company Administrator'),
+			(3, 'User', 'Regular Employee')
 		`)
 		if err != nil {
 			log.Printf("Gagal seed roles: %v", err)

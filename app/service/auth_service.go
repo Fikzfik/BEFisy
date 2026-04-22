@@ -90,7 +90,7 @@ func Register(c *fiber.Ctx) error {
 		Password:      hashedPassword,
 		Phone:         req.Phone,
 		Status:        "pending",
-		IDRole:        2,
+		IDRole:        3, // User
 		OTPCode:       &otp,
 		OTPExpiresAt:  &expiresAt,
 	}

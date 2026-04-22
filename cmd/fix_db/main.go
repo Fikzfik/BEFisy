@@ -97,6 +97,31 @@ func main() {
 		}
 	}
 
+	// Pastikan Role ada (1: Super Admin, 2: Admin, 3: User)
+	roles := []struct {
+		ID   int
+		Name string
+	}{
+		{1, "Super Admin"},
+		{2, "Admin"},
+		{3, "User"},
+	}
+
+	for _, r := range roles {
+		var count int
+		db.QueryRow("SELECT COUNT(*) FROM roles WHERE id_role = ?", r.ID).Scan(&count)
+		if count == 0 {
+			fmt.Printf("Menambahkan Role ID %d (%s)...\n", r.ID, r.Name)
+			_, err := db.Exec("INSERT INTO roles (id_role, name, description) VALUES (?, ?, ?)", r.ID, r.Name, r.Name+" description")
+			if err != nil {
+				// Mungkin ID tabrakan, coba update namanya saja jika ada ID-nya tapi beda
+				db.Exec("UPDATE roles SET name = ? WHERE id_role = ?", r.Name, r.ID)
+			}
+		} else {
+			db.Exec("UPDATE roles SET name = ? WHERE id_role = ?", r.Name, r.ID)
+		}
+	}
+
 	fmt.Println("---")
 	fmt.Println("Selesai! Sekarang silakan coba registrasi lagi.")
 }

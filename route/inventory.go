@@ -28,4 +28,9 @@ func RegisterInventoryRoutes(api fiber.Router) {
 	sup.Get("/:id", service.GetSupplierByID)
 	sup.Put("/:id", service.UpdateSupplier)
 	sup.Delete("/:id", service.DeleteSupplier)
+
+	borrow := api.Group("/borrow", middleware.AuthRequired())
+	borrow.Get("/", service.GetAllBorrowRequests)
+	borrow.Post("/", service.CreateBorrowRequest)
+	borrow.Put("/:id/respond", service.RespondBorrowRequest)
 }
