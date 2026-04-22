@@ -11,6 +11,8 @@ type User struct {
 	Password  string     `json:"-"` // never expose password in JSON response
 	Phone     string     `json:"phone"`
 	AvatarURL string     `json:"avatar_url"`
+	OTPCode   *string    `json:"-"`
+	OTPExpiresAt *time.Time `json:"-"`
 	IDPlan         *uint      `json:"id_plan,omitempty"`        // Populated from company
 	PlanName       string     `json:"plan_name,omitempty"`     // Populated from company
 	SubscriptionEnd *time.Time `json:"subscription_end,omitempty"` // Populated from company

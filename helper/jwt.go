@@ -14,14 +14,12 @@ type JWTClaims struct {
 	jwt.RegisteredClaims
 }
 
-var jwtKey = []byte(getSecretKey())
-
-func getSecretKey() string {
+func getSecretKey() []byte {
 	secret := os.Getenv("JWT_SECRET")
 	if secret == "" {
-		return "supersecretkey" // Default for dev if none provided
+		panic("JWT_SECRET environment variable is not set")
 	}
-	return secret
+	return []byte(secret)
 }
 
 // GenerateToken generates a JWT token for an authenticated user.
@@ -38,7 +36,7 @@ func GenerateToken(userID uint, companyID *uint, roleID uint) (string, error) {
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(jwtKey)
+	return token.SignedString(getSecretKey())
 }
 
 // ValidateToken parses and validates the provided JWT token.
@@ -46,7 +44,7 @@ func ValidateToken(tokenStr string) (*JWTClaims, error) {
 	claims := &JWTClaims{}
 
 	token, err := jwt.ParseWithClaims(tokenStr, claims, func(token *jwt.Token) (interface{}, error) {
-		return jwtKey, nil
+		return getSecretKey(), nil
 	})
 
 	if err != nil {

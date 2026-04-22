@@ -13,6 +13,15 @@ func CreateUser(c *fiber.Ctx) error {
 	if err := c.BodyParser(&m); err != nil {
 		return helper.BadRequest(c, err.Error())
 	}
+
+	if m.Password != "" {
+		hashedPassword, err := helper.HashPassword(m.Password)
+		if err != nil {
+			return helper.InternalError(c, err.Error())
+		}
+		m.Password = hashedPassword
+	}
+
 	m.Status = "active"
 	m.IDRole = 2 // Member
 	if err := repository.CreateUser(c.Context(), &m); err != nil {

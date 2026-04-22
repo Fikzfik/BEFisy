@@ -11,8 +11,8 @@ func RegisterUserRoutes(api fiber.Router) {
 	// Public routes
 	api.Post("/users", service.CreateUser)
 
-	// Protected routes
-	user := api.Group("/users", middleware.AuthRequired())
+	// Protected routes (Admin Only)
+	user := api.Group("/users", middleware.AuthRequired(), middleware.AdminOnly())
 
 	user.Get("/", service.GetAllUsers)
 	user.Get("/:id", service.GetUserByID)

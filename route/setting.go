@@ -17,7 +17,7 @@ func RegisterSettingRoutes(api fiber.Router) {
 	sub.Delete("/:id", service.DeleteSubscriptionTransaction)
 
 	// SETTINGS
-	sys := api.Group("/settings", middleware.AuthRequired())
+	sys := api.Group("/settings", middleware.AuthRequired(), middleware.AdminOnly())
 	sys.Get("/", service.GetSystemSettings)
 	sys.Post("/", service.CreateSystemSetting)
 	sys.Get("/:key", service.GetSystemSettingByKey)

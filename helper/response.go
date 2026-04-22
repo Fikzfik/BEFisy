@@ -58,16 +58,23 @@ func GetIntQuery(c *fiber.Ctx, key string, defaultValue int) int {
 
 	return num
 }
-func GetUserID(c *fiber.Ctx) string {
-    // Unit test pakai Header
-    if h := c.Get("user_id"); h != "" {
-        return h
-    }
+func GetUserID(c *fiber.Ctx) uint {
+	// Unit test pakai Header
+	if h := c.Get("user_id"); h != "" {
+		if id, err := strconv.Atoi(h); err == nil {
+			return uint(id)
+		}
+	}
 
-    // Real API pakai Locals
-    if v := c.Locals("user_id"); v != nil {
-        return v.(string)
-    }
+	// Real API pakai Locals
+	if v := c.Locals("user_id"); v != nil {
+		switch id := v.(type) {
+		case uint:
+			return id
+		case float64:
+			return uint(id)
+		}
+	}
 
-    return ""
+	return 0
 }

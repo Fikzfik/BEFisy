@@ -13,6 +13,15 @@ func CreateInventoryItem(c *fiber.Ctx) error {
 	if err := c.BodyParser(&m); err != nil {
 		return helper.BadRequest(c, err.Error())
 	}
+
+	if m.Status != "available" && m.Status != "out_of_stock" {
+		if m.StockAvailable > 0 {
+			m.Status = "available"
+		} else {
+			m.Status = "out_of_stock"
+		}
+	}
+
 	if err := repository.CreateInventoryItem(c.Context(), &m); err != nil {
 		return helper.InternalError(c, err.Error())
 	}
@@ -43,6 +52,15 @@ func UpdateInventoryItem(c *fiber.Ctx) error {
 	if err := c.BodyParser(&m); err != nil {
 		return helper.BadRequest(c, err.Error())
 	}
+
+	if m.Status != "available" && m.Status != "out_of_stock" {
+		if m.StockAvailable > 0 {
+			m.Status = "available"
+		} else {
+			m.Status = "out_of_stock"
+		}
+	}
+
 	m.IDInventory = uint(id)
 	if err := repository.UpdateInventoryItem(c.Context(), &m); err != nil {
 		return helper.InternalError(c, err.Error())

@@ -72,6 +72,31 @@ func main() {
 		}
 	}
 
+	otherCols := []struct {
+		Table string
+		Name  string
+		SQL   string
+	}{
+		{"categories", "created_by", "ALTER TABLE categories ADD COLUMN created_by INT NULL AFTER icon"},
+		{"inventory_items", "created_by", "ALTER TABLE inventory_items ADD COLUMN created_by INT NULL AFTER status"},
+	}
+
+	for _, col := range otherCols {
+		var exists int
+		checkQuery := fmt.Sprintf("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'fisy' AND table_name = '%s' AND column_name = '%s'", col.Table, col.Name)
+		db.QueryRow(checkQuery).Scan(&exists)
+
+		if exists == 0 {
+			fmt.Printf("Menambahkan kolom: %s ke tabel %s\n", col.Name, col.Table)
+			_, err := db.Exec(col.SQL)
+			if err != nil {
+				fmt.Printf("Gagal menambahkan %s: %v\n", col.Name, err)
+			}
+		} else {
+			fmt.Printf("Kolom %s sudah ada di tabel %s.\n", col.Name, col.Table)
+		}
+	}
+
 	fmt.Println("---")
 	fmt.Println("Selesai! Sekarang silakan coba registrasi lagi.")
 }

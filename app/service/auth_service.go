@@ -5,6 +5,7 @@ import (
 	"fisybe/app/repository"
 	"fisybe/helper"
 	"fmt"
+	"time"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -34,10 +35,7 @@ func Login(c *fiber.Ctx) error {
 	// Validate password.
 	if !helper.CheckPasswordHash(req.Password, user.Password) {
 		fmt.Printf("[LOGIN DEBUG] Hash check gagal untuk %s\n", req.Email)
-		if req.Password != user.Password {
-			return helper.Unauthorized(c, "invalid email or password")
-		}
-		fmt.Printf("[LOGIN DEBUG] Plain check berhasil untuk %s (TAPI HASH GAGAL!)\n", req.Email)
+		return helper.Unauthorized(c, "invalid email or password")
 	} else {
 		fmt.Printf("[LOGIN DEBUG] Login BERHASIL untuk %s\n", req.Email)
 	}
@@ -83,13 +81,18 @@ func Register(c *fiber.Ctx) error {
 		return helper.InternalError(c, err.Error())
 	}
 
+	otp := helper.GenerateOTP()
+	expiresAt := time.Now().Add(5 * time.Minute)
+
 	user := models.User{
 		Name:          req.Name,
 		Email:         req.Email,
 		Password:      hashedPassword,
 		Phone:         req.Phone,
-		Status:        "active",
+		Status:        "pending",
 		IDRole:        2,
+		OTPCode:       &otp,
+		OTPExpiresAt:  &expiresAt,
 	}
 
 	if err := repository.CreateUser(c.Context(), &user); err != nil {
@@ -97,6 +100,7 @@ func Register(c *fiber.Ctx) error {
 	}
 
 	// Log OTP for development
+	helper.LogOTP(user.Email, otp)
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"message": "Registration successful",
 		"data":    user,
@@ -118,7 +122,17 @@ func VerifyOTP(c *fiber.Ctx) error {
 		return helper.Unauthorized(c, "invalid email or otp")
 	}
 
+	if user.OTPCode == nil || *user.OTPCode != req.OTP {
+		return helper.Unauthorized(c, "invalid otp")
+	}
+
+	if user.OTPExpiresAt == nil || time.Now().After(*user.OTPExpiresAt) {
+		return helper.Unauthorized(c, "otp expired")
+	}
+
 	user.Status = "active"
+	user.OTPCode = nil
+	user.OTPExpiresAt = nil
 	if err := repository.UpdateUser(c.Context(), user); err != nil {
 		return helper.InternalError(c, err.Error())
 	}

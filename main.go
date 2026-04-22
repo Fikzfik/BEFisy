@@ -30,8 +30,9 @@ func main() {
 	// database.MigrateTesting(database.DB) // uncomment jika perlu
 
 	app := config.NewApp()
+	allowedOrigins := config.GetEnv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:8080")
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "*", // atau contoh: "http://localhost:3000,http://localhost:8080"
+		AllowOrigins: allowedOrigins,
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 		AllowMethods: "GET,POST,PUT,DELETE,OPTIONS",
 		// AllowCredentials: true, // aktifkan jika butuh cookies/credentials
