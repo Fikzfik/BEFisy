@@ -4,6 +4,7 @@ import (
 	"fisybe/app/models"
 	"fisybe/app/repository"
 	"fisybe/helper"
+	"fmt"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -24,14 +25,21 @@ func Login(c *fiber.Ctx) error {
 
 	user, err := repository.GetUserByEmail(c.Context(), req.Email)
 	if err != nil {
+		fmt.Printf("[LOGIN DEBUG] User tidak ditemukan: %s\n", req.Email)
 		return helper.Unauthorized(c, "invalid email or password")
 	}
 
+	fmt.Printf("[LOGIN DEBUG] Email: %s, Hash di DB: %s, Input Pass: %s\n", req.Email, user.Password, req.Password)
+
 	// Validate password.
 	if !helper.CheckPasswordHash(req.Password, user.Password) {
+		fmt.Printf("[LOGIN DEBUG] Hash check gagal untuk %s\n", req.Email)
 		if req.Password != user.Password {
 			return helper.Unauthorized(c, "invalid email or password")
 		}
+		fmt.Printf("[LOGIN DEBUG] Plain check berhasil untuk %s (TAPI HASH GAGAL!)\n", req.Email)
+	} else {
+		fmt.Printf("[LOGIN DEBUG] Login BERHASIL untuk %s\n", req.Email)
 	}
 
 	token, err := helper.GenerateToken(user.IDUser, user.IDCompany, user.IDRole)

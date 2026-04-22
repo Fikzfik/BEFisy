@@ -24,6 +24,7 @@ func main() {
 	config.InitLogger()
 
 	database.ConnectDB()
+	database.Seed(database.DB)
 	// database.ConnectMongoDB()
 	// database.AutoMigrate()
 	// database.MigrateTesting(database.DB) // uncomment jika perlu

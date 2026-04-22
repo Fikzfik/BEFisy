@@ -15,7 +15,6 @@ type User struct {
 	PlanName       string     `json:"plan_name,omitempty"`     // Populated from company
 	SubscriptionEnd *time.Time `json:"subscription_end,omitempty"` // Populated from company
 	Status        string     `json:"status"` // active, inactive
-	LastLogin     *time.Time `json:"last_login"`
 	CreatedAt time.Time  `json:"created_at"`
 	UpdatedAt time.Time  `json:"updated_at"`
 	DeletedAt *time.Time `json:"deleted_at"`

@@ -1,263 +1,90 @@
 package database
 
 import (
-	"fisybe/helper"
 	"database/sql"
+	"fisybe/helper"
 	"fmt"
 	"log"
-	"strings"
-
-	"github.com/google/uuid"
 )
 
-func MigrateTesting(DB *sql.DB) {
+// Seed menginisialisasi data default ke dalam database
+func Seed(DB *sql.DB) {
+	fmt.Println("Memulai proses seeding database...")
 
-	fmt.Println("Running MigrateTesting...")
+	// 1. Bersihkan data lama (opsional, hati-hati jika di produksi)
+	// DB.Exec("SET FOREIGN_KEY_CHECKS = 0")
+	// DB.Exec("TRUNCATE TABLE users")
+	// DB.Exec("TRUNCATE TABLE roles")
+	// DB.Exec("TRUNCATE TABLE plans")
+	// DB.Exec("SET FOREIGN_KEY_CHECKS = 1")
 
-	// 1. Hapus semua data lama (urutan foreign key)
-	DB.Exec("DELETE FROM achievement_references")
-	DB.Exec("DELETE FROM students")
-	DB.Exec("DELETE FROM lecturers")
-	DB.Exec("DELETE FROM role_permissions")
-	DB.Exec("DELETE FROM permissions")
-	DB.Exec("DELETE FROM users")
-	DB.Exec("DELETE FROM roles")
-	DB.Exec("DELETE FROM plans")
-
-	fmt.Println("Menghapus semua data lama selesai.")
-
-	// 2. Insert default roles
-	adminRoleID := uuid.New().String()
-	mhsRoleID := uuid.New().String()
-	dosenRoleID := uuid.New().String()
-
-	_, err := DB.Exec(`
-        INSERT INTO roles (id, name, description)
-        VALUES 
-        (?, ?, ?),
-        (?, ?, ?),
-        (?, ?, ?)
-    `, adminRoleID, "admin", "Administrator Sistem", mhsRoleID, "mahasiswa", "User Mahasiswa", dosenRoleID, "dosen_wali", "Dosen Pembimbing Akademik")
-
-	if err != nil {
-		log.Fatalf("====== Gagal insert roles: %v\n ======", err)
-	}
-
-	fmt.Println("====== Insert roles berhasil ======.")
-
-	// 2b. Insert default plans
-	_, err = DB.Exec(`
-		INSERT INTO plans (id_plan, name, description, price, max_user, storage_limit_mb, feature_modules, feature_reports, feature_api, feature_priority_support, feature_custom_integration, feature_account_manager, is_active)
-		VALUES 
-		(1, 'Free', 'Free plan for testing', 0, 3, 50, 2, 0, 0, 0, 0, 0, 1),
-		(2, 'Starter', 'Small business plan', 9.99, 5, 200, 5, 1, 0, 0, 0, 0, 1),
-		(3, 'Business', 'Growing business plan', 29.99, 20, 1000, 10, 1, 1, 0, 1, 0, 1),
-		(4, 'Enterprise', 'Large scale business', 99.99, 100, 10000, 999, 1, 1, 1, 1, 1, 1)
-	`)
-	if err != nil {
-		log.Fatalf("====== Gagal insert plans: %v\n ======", err)
-	}
-	fmt.Println("====== Insert plans berhasil ======")
-
-	// 3. Daftar permissions sesuai SQL yang diberikan (nama/resource/action/description)
-	permList := []struct {
-		Name, Resource, Action, Description string
-	}{
-		// AUTH
-		{"auth:profile", "auth", "profile", "View logged-in user profile"},
-
-		// USERS
-		{"user:create", "user", "create", "Create a new user"},
-		{"user:read", "user", "read", "View list or detail of users"},
-		{"user:update", "user", "update", "Update user data"},
-		{"user:delete", "user", "delete", "Delete user"},
-		{"user:assign-role", "user", "assign-role", "Assign role to user"},
-		{"user:manage", "user", "manage", "Full user management"},
-
-		// ACHIEVEMENTS
-		{"achievement:create", "achievement", "create", "Create achievement"},
-		{"achievement:read", "achievement", "read", "Read achievements"},
-		{"achievement:update", "achievement", "update", "Update achievement"},
-		{"achievement:delete", "achievement", "delete", "Delete achievement"},
-		{"achievement:submit", "achievement", "submit", "Submit for verification"},
-
-		// VERIFICATION
-		{"achievement:view-advisee", "achievement", "view-advisee", "View advisee achievements"},
-		{"achievement:verify", "achievement", "verify", "Verify student achievement"},
-		{"achievement:reject", "achievement", "reject", "Reject student achievement"},
-
-		// STUDENTS & LECTURERS
-		{"student:read", "student", "read", "View student list"},
-		{"student:update", "student", "update", "Update student data"},
-		{"lecturer:read", "lecturer", "read", "View lecturers"},
-		{"lecturer:advisee-list", "lecturer", "advisee-list", "View lecturer advisee list"},
-
-		// REPORTS
-		{"report:statistics", "report", "statistics", "View achievement statistics"},
-		{"report:student", "report", "student", "View student-specific report"},
-	}
-
-	// map nama permission -> id (agar bisa diassign ke role)
-	permissionIDs := map[string]string{}
-
-	for _, p := range permList {
-		id := uuid.New().String()
-		permissionIDs[p.Name] = id
-
-		// decompose resource/action (redundan tapi konsisten)
-		parts := strings.SplitN(p.Name, ":", 2)
-		resource := ""
-		action := ""
-		if len(parts) > 0 {
-			resource = parts[0]
-		}
-		if len(parts) > 1 {
-			action = parts[1]
-		}
-
+	// 2. Insert Plans
+	var countPlans int
+	DB.QueryRow("SELECT COUNT(*) FROM plans").Scan(&countPlans)
+	if countPlans == 0 {
 		_, err := DB.Exec(`
-            INSERT INTO permissions (id, name, resource, action, description)
-            VALUES (?, ?, ?, ?, ?)
-        `, id, p.Name, resource, action, p.Description)
-
+			INSERT INTO plans (id_plan, name, price, max_user, storage_limit_mb, description) VALUES 
+			(1, 'Free', 0.00, 3, 50, 'Free plan for testing'),
+			(2, 'Starter', 9.99, 5, 200, 'Small business plan'),
+			(3, 'Business', 29.99, 20, 1000, 'Growing business plan'),
+			(4, 'Enterprise', 99.99, 100, 10000, 'Large scale business')
+		`)
 		if err != nil {
-			log.Fatalf(" Gagal insert permission %s: %v\n", p.Name, err)
+			log.Printf("Gagal seed plans: %v", err)
+		} else {
+			fmt.Println("Seed plans berhasil.")
 		}
 	}
 
-	fmt.Println("====== Insert permissions berhasil. ======")
-
-	// 4. Hubungkan semua permission ke admin
-	for _, permID := range permissionIDs {
+	// 3. Insert Roles
+	var countRoles int
+	DB.QueryRow("SELECT COUNT(*) FROM roles").Scan(&countRoles)
+	if countRoles == 0 {
 		_, err := DB.Exec(`
-            INSERT INTO role_permissions (role_id, permission_id)
-            VALUES (?, ?)
-        `, adminRoleID, permID)
-
+			INSERT INTO roles (id_role, name, description) VALUES 
+			(1, 'Admin', 'Administrator with full access'),
+			(2, 'Member', 'Default user access')
+		`)
 		if err != nil {
-			log.Fatalf(" Gagal assign permission ke admin: %v\n", err)
+			log.Printf("Gagal seed roles: %v", err)
+		} else {
+			fmt.Println("Seed roles berhasil.")
 		}
 	}
 
-	fmt.Println("======Semua permissions diberikan ke admin======.")
-
-	// 4b. Berikan subset permissions ke role mahasiswa & dosen_wali
-	// Permissions untuk Mahasiswa (sesuai kebutuhan)
-	mhsPermNames := []string{
-		"achievement:create",
-		"achievement:read",
-		"achievement:update",
-		"achievement:delete",
-		"achievement:submit",
-		"report:student",
-		"auth:profile",
-	}
-
-	for _, name := range mhsPermNames {
-		pid, ok := permissionIDs[name]
-		if !ok {
-			log.Fatalf(" Permission %s tidak ditemukan saat assign ke mahasiswa", name)
-		}
+	// 4. Insert Modules
+	var countModules int
+	DB.QueryRow("SELECT COUNT(*) FROM modules").Scan(&countModules)
+	if countModules == 0 {
 		_, err := DB.Exec(`
-            INSERT INTO role_permissions (role_id, permission_id)
-            VALUES (?, ?)
-        `, mhsRoleID, pid)
+			INSERT INTO modules (name, description, icon) VALUES 
+			('Inventory', 'Manage items and stock', 'package'),
+			('Suppliers', 'Manage suppliers', 'truck'),
+			('Reports', 'View business reports', 'bar-chart'),
+			('Settings', 'System settings', 'settings')
+		`)
 		if err != nil {
-			log.Fatalf(" Gagal assign permission %s ke mahasiswa: %v\n", name, err)
+			log.Printf("Gagal seed modules: %v", err)
+		} else {
+			fmt.Println("Seed modules berhasil.")
 		}
 	}
 
-	// Permissions untuk Dosen Wali
-	dosenPermNames := []string{
-		"achievement:read",
-		"achievement:view-advisee",
-		"achievement:verify",
-		"achievement:reject",
-		"lecturer:advisee-list",
-		"report:statistics",
-		"auth:profile",
-	}
-
-	for _, name := range dosenPermNames {
-		pid, ok := permissionIDs[name]
-		if !ok {
-			log.Fatalf(" Permission %s tidak ditemukan saat assign ke dosen_wali", name)
-		}
+	// 5. Insert Admin User (dengan password ter-hash)
+	var countUsers int
+	DB.QueryRow("SELECT COUNT(*) FROM users WHERE email = 'admin@fisy.com'").Scan(&countUsers)
+	if countUsers == 0 {
+		hashedPassword, _ := helper.HashPassword("admin123")
 		_, err := DB.Exec(`
-            INSERT INTO role_permissions (role_id, permission_id)
-            VALUES (?, ?)
-        `, dosenRoleID, pid)
+			INSERT INTO users (id_role, name, email, password, status) 
+			VALUES (1, 'Admin Fisy', 'admin@fisy.com', ?, 'active')
+		`, hashedPassword)
 		if err != nil {
-			log.Fatalf(" Gagal assign permission %s ke dosen_wali: %v\n", name, err)
+			log.Printf("Gagal seed admin user: %v", err)
+		} else {
+			fmt.Println("Seed admin user berhasil (Email: admin@fisy.com, Pass: admin123).")
 		}
 	}
 
-	fmt.Println("====== Permissions untuk mahasiswa & dosen_wali berhasil diassign. ======")
-
-	// 5. Insert admin user
-	adminUserID := uuid.New().String()
-	adminHash, _ := helper.HashPassword("123456")
-
-	_, err = DB.Exec(`
-        INSERT INTO users (id, username, email, password_hash, full_name, role_id)
-        VALUES (?, 'admin', 'admin@example.com', ?, 'Administrator', ?)
-    `, adminUserID, adminHash, adminRoleID)
-
-	if err != nil {
-		log.Fatalf(" Gagal insert admin user: %v\n", err)
-	}
-
-	fmt.Println("====== Admin user berhasil dibuat.====== ")
-
-	// 6. Insert dosen
-	dosenUserID := uuid.New().String()
-	dosenHash, _ := helper.HashPassword("123456")
-	lecturerID := uuid.New().String()
-
-	_, err = DB.Exec(`
-        INSERT INTO users (id, username, email, password_hash, full_name, role_id)
-        VALUES (?, 'dosen1', 'dosen1@example.com', ?, 'Dosen Wali 1', ?)
-    `, dosenUserID, dosenHash, dosenRoleID)
-
-	if err != nil {
-		log.Fatalf(" Gagal insert dosen user: %v\n", err)
-	}
-
-	_, err = DB.Exec(`
-        INSERT INTO lecturers (id, user_id, lecturer_id, department)
-        VALUES (?, ?, 'DSN001', 'Teknik Informatika')
-    `, lecturerID, dosenUserID)
-
-	if err != nil {
-		log.Fatalf(" Gagal insert lecturer: %v\n", err)
-	}
-
-	fmt.Println(" Dosen wali berhasil dibuat.")
-
-	// 7. Insert Mahasiswa
-	mhsUserID := uuid.New().String()
-	mhsHash, _ := helper.HashPassword("123456")
-	studentID := uuid.New().String()
-
-	_, err = DB.Exec(`
-        INSERT INTO users (id, username, email, password_hash, full_name, role_id)
-        VALUES (?, 'mhs1', 'mhs1@example.com', ?, 'Mahasiswa Satu', ?)
-    `, mhsUserID, mhsHash, mhsRoleID)
-
-	if err != nil {
-		log.Fatalf(" Gagal insert mahasiswa user: %v\n", err)
-	}
-
-	_, err = DB.Exec(`
-        INSERT INTO students (id, user_id, student_id, program_study, academic_year, advisor_id)
-        VALUES (?, ?, '20230001', 'Teknik Informatika', '2023', ?)
-    `, studentID, mhsUserID, lecturerID)
-
-	if err != nil {
-		log.Fatalf(" Gagal insert mahasiswa: %v\n", err)
-	}
-
-	fmt.Println("Mahasiswa berhasil dibuat.")
-
-	fmt.Println("MigrateTesting selesai TANPA ERROR!")
+	fmt.Println("Proses seeding selesai!")
 }

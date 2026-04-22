@@ -38,5 +38,19 @@ users_schema.txt
 test_register.py
 inspect_db.go
 test_auth.ps1
+fix_db.go
+test_hash.go
+
+# Build output
 main
 fisybe
+tmp/
+
+# App data
+logs/
+*.log
+uploads/
+
+# Coverage files
+coverage.out
+c.out

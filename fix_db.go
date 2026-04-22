@@ -8,7 +8,7 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 )
 
-func main() {
+func IgnoreFixDBMain() {
 	// Koneksi ke database
 	dsn := "root:@tcp(localhost:3306)/fisy?parseTime=true"
 	db, err := sql.Open("mysql", dsn)
